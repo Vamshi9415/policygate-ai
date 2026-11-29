@@ -1,0 +1,287 @@
+"""
+Three-layer TTL + LRU cache: download → document → retriever.
+
+Each layer is an independent ``_TTLCache`` instance with configurable
+max-entry and TTL limits.
+"""
+
+from __future__ import annotations
+
+import os
+import time
+import threading
+from dataclasses import dataclass
+from typing import Any, Dict, Optional
+from collections import OrderedDict
+
+from mcp_server.core.config import cache_config
+from mcp_server.core.logging import get_logger
+
+logger = get_logger("cache")
+
+
+# ---------------------------------------------------------------------------
+# Generic TTL + LRU cache
+# ---------------------------------------------------------------------------
+
+@dataclass
+class _CacheEntry:
+    value: Any
+    expires_at: float
+    size_bytes: int = 0
+
+
+class _TTLCache:
+    """Thread-safe, size-bounded TTL + LRU cache."""
+
+    def __init__(self, max_entries: int, ttl: int, name: str, max_bytes: int = 0):
+        self.max_entries = max_entries
+        self.ttl = ttl
+        self.name = name
+        self.max_bytes = max_bytes
+
+        self._store: OrderedDict[str, _CacheEntry] = OrderedDict()
+        self._lock = threading.Lock()
+
+        self._total_bytes = 0
+        self._hits = 0
+        self._misses = 0
+
+    # ── Core operations ───────────────────────────────────────────
+
+    def get(self, key: str) -> Optional[Any]:
+        with self._lock:
+            entry = self._store.get(key)
+
+            if entry is None:
+                self._misses += 1
+                return None
+
+            # TTL check
+            if time.time() > entry.expires_at:
+                self._evict_key(key)
+                self._misses += 1
+                return None
+
+            # ✅ LRU update
+            self._store.move_to_end(key)
+
+            self._hits += 1
+            return entry.value
+
+    def put(self, key: str, value: Any, size_bytes: int = 0) -> None:
+        with self._lock:
+            self._evict_expired()
+
+            if key in self._store:
+                self._evict_key(key)
+
+            # Evict based on size or count
+            while (
+                (self.max_bytes and self._total_bytes + size_bytes > self.max_bytes)
+                or len(self._store) >= self.max_entries
+            ):
+                self._evict_lru()
+
+            self._store[key] = _CacheEntry(
+                value=value,
+                expires_at=time.time() + self.ttl,
+                size_bytes=size_bytes,
+            )
+
+            # Mark as most recently used
+            self._store.move_to_end(key)
+
+            self._total_bytes += size_bytes
+
+    def delete(self, key: str) -> bool:
+        with self._lock:
+            if key in self._store:
+                self._evict_key(key)
+                return True
+            return False
+
+    def clear(self) -> int:
+        with self._lock:
+            count = len(self._store)
+            self._store.clear()
+            self._total_bytes = 0
+            return count
+
+    def stats(self) -> Dict[str, Any]:
+        with self._lock:
+            total = self._hits + self._misses
+            return {
+                "name": self.name,
+                "entries": len(self._store),
+                "max_entries": self.max_entries,
+                "hits": self._hits,
+                "misses": self._misses,
+                "hit_rate": f"{(self._hits / total * 100):.1f}%" if total else "N/A",
+                "total_bytes": self._total_bytes,
+            }
+
+    # ── Internal helpers ──────────────────────────────────────────
+
+    def _evict_key(self, key: str) -> None:
+        entry = self._store.pop(key, None)
+        if entry:
+            self._total_bytes -= entry.size_bytes
+
+    def _evict_expired(self) -> None:
+        now = time.time()
+        expired_keys = [k for k, v in self._store.items() if now > v.expires_at]
+        for k in expired_keys:
+            self._evict_key(k)
+
+    def _evict_lru(self) -> None:
+        if self._store:
+            key, entry = self._store.popitem(last=False)  # LRU
+            self._total_bytes -= entry.size_bytes
+
+
+# ---------------------------------------------------------------------------
+# Layer singletons
+# ---------------------------------------------------------------------------
+
+download_cache = _TTLCache(
+    max_entries=cache_config.max_download_entries,
+    ttl=cache_config.default_ttl,
+    name="download",
+    max_bytes=cache_config.max_download_bytes,
+)
+
+document_cache = _TTLCache(
+    max_entries=cache_config.max_document_entries,
+    ttl=cache_config.default_ttl,
+    name="document",
+)
+
+retriever_cache = _TTLCache(
+    max_entries=cache_config.max_retriever_entries,
+    ttl=cache_config.default_ttl,
+    name="retriever",
+)
+
+
+# ---------------------------------------------------------------------------
+# Public helpers
+# ---------------------------------------------------------------------------
+
+def get_cached_download(url: str) -> Optional[bytes]:
+    return download_cache.get(url)
+
+
+def put_cached_download(url: str, data: bytes) -> None:
+    download_cache.put(url, data, size_bytes=len(data))
+
+
+def get_cached_document(key: str):
+    return document_cache.get(key)
+
+
+def put_cached_document(key: str, doc) -> None:
+    document_cache.put(key, doc)
+
+
+def get_cached_retriever(key: str):
+    return retriever_cache.get(key)
+
+
+def put_cached_retriever(key: str, retriever) -> None:
+    retriever_cache.put(key, retriever)
+
+
+def get_retriever_with_disk_fallback(url_hash: str, embeddings=None):
+    """Try memory cache first, then disk."""
+    cached = retriever_cache.get(url_hash)
+    if cached is not None:
+        return cached, "memory"
+
+    from mcp_server.services.retrieval import EnhancedRetriever
+
+    loaded = EnhancedRetriever.load_from_disk(url_hash, embeddings)
+    if loaded is not None:
+        retriever_cache.put(url_hash, loaded)
+        return loaded, "disk"
+
+    return None, None
+
+
+def put_retriever_with_disk(url_hash: str, retriever) -> None:
+    retriever_cache.put(url_hash, retriever)
+    retriever.save_to_disk(url_hash)
+
+
+def evict_document(key: str) -> None:
+    """Drop every cached artefact (and the on-disk index) for one document key."""
+    import shutil
+    from mcp_server.core.config import FAISS_INDEX_PATH
+    from mcp_server.services.retrieval import is_valid_index_key
+
+    document_cache.delete(key)
+    retriever_cache.delete(key)
+    if is_valid_index_key(key):
+        index_dir = os.path.join(FAISS_INDEX_PATH, key)
+        if os.path.isdir(index_dir):
+            shutil.rmtree(index_dir, ignore_errors=True)
+
+
+def clear_faiss_disk() -> int:
+    import shutil
+    from mcp_server.core.config import FAISS_INDEX_PATH
+
+    count = 0
+    if os.path.isdir(FAISS_INDEX_PATH):
+        for entry in os.listdir(FAISS_INDEX_PATH):
+            entry_path = os.path.join(FAISS_INDEX_PATH, entry)
+            if os.path.isdir(entry_path):
+                shutil.rmtree(entry_path, ignore_errors=True)
+                count += 1
+
+    logger.info("cache.clear_faiss_disk", extra={"indexes_removed": count})
+    return count
+
+
+def clear_all() -> Dict[str, int]:
+    result = {
+        "download_cleared": download_cache.clear(),
+        "document_cleared": document_cache.clear(),
+        "retriever_cleared": retriever_cache.clear(),
+        "faiss_disk_cleared": clear_faiss_disk(),
+    }
+    logger.info("cache.clear_all", extra=result)
+    return result
+
+
+def faiss_disk_stats() -> Dict[str, Any]:
+    from mcp_server.core.config import FAISS_INDEX_PATH
+
+    total_size = 0
+    index_count = 0
+
+    if os.path.isdir(FAISS_INDEX_PATH):
+        for entry in os.listdir(FAISS_INDEX_PATH):
+            entry_path = os.path.join(FAISS_INDEX_PATH, entry)
+            if os.path.isdir(entry_path):
+                index_count += 1
+                for f in os.listdir(entry_path):
+                    fp = os.path.join(entry_path, f)
+                    if os.path.isfile(fp):
+                        total_size += os.path.getsize(fp)
+
+    return {
+        "name": "faiss_disk",
+        "persisted_indexes": index_count,
+        "total_bytes": total_size,
+        "path": FAISS_INDEX_PATH,
+    }
+
+
+def cache_stats() -> Dict[str, Any]:
+    return {
+        "download": download_cache.stats(),
+        "document": document_cache.stats(),
+        "retriever": retriever_cache.stats(),
+        "faiss_disk": faiss_disk_stats(),
+    }

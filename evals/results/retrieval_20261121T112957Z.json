@@ -1,0 +1,129 @@
+{
+  "k": 3,
+  "results": [
+    {
+      "name": "legacy_chars",
+      "questions": 18,
+      "hit_at_1": 0.944,
+      "recall_at_k": 1.0,
+      "mrr_at_k": 0.972,
+      "avg_chunks_per_doc": 7.3,
+      "avg_query_ms": 8.2,
+      "misses": []
+    },
+    {
+      "name": "legacy_chars+rerank",
+      "questions": 18,
+      "hit_at_1": 1.0,
+      "recall_at_k": 1.0,
+      "mrr_at_k": 1.0,
+      "avg_chunks_per_doc": 7.3,
+      "avg_query_ms": 24.6,
+      "misses": []
+    },
+    {
+      "name": "tokens",
+      "questions": 18,
+      "hit_at_1": 0.889,
+      "recall_at_k": 1.0,
+      "mrr_at_k": 0.944,
+      "avg_chunks_per_doc": 10.7,
+      "avg_query_ms": 6.8,
+      "misses": []
+    },
+    {
+      "name": "tokens+rerank",
+      "questions": 18,
+      "hit_at_1": 1.0,
+      "recall_at_k": 1.0,
+      "mrr_at_k": 1.0,
+      "avg_chunks_per_doc": 10.7,
+      "avg_query_ms": 21.0,
+      "misses": []
+    },
+    {
+      "name": "tokens+hybrid",
+      "questions": 18,
+      "hit_at_1": 0.889,
+      "recall_at_k": 1.0,
+      "mrr_at_k": 0.944,
+      "avg_chunks_per_doc": 10.7,
+      "avg_query_ms": 6.7,
+      "misses": []
+    },
+    {
+      "name": "tokens+hybrid+rerank",
+      "questions": 18,
+      "hit_at_1": 1.0,
+      "recall_at_k": 1.0,
+      "mrr_at_k": 1.0,
+      "avg_chunks_per_doc": 10.7,
+      "avg_query_ms": 20.0,
+      "misses": []
+    },
+    {
+      "name": "legacy_chars [1 long doc]",
+      "questions": 18,
+      "hit_at_1": 0.778,
+      "recall_at_k": 0.944,
+      "mrr_at_k": 0.843,
+      "avg_chunks_per_doc": 8.0,
+      "avg_query_ms": 6.3,
+      "misses": [
+        "How much revenue came from the healthcare segment?"
+      ]
+    },
+    {
+      "name": "legacy_chars+rerank [1 long doc]",
+      "questions": 18,
+      "hit_at_1": 1.0,
+      "recall_at_k": 1.0,
+      "mrr_at_k": 1.0,
+      "avg_chunks_per_doc": 8.0,
+      "avg_query_ms": 37.9,
+      "misses": []
+    },
+    {
+      "name": "tokens [1 long doc]",
+      "questions": 18,
+      "hit_at_1": 0.889,
+      "recall_at_k": 0.944,
+      "mrr_at_k": 0.907,
+      "avg_chunks_per_doc": 11.0,
+      "avg_query_ms": 6.1,
+      "misses": [
+        "How long are backups retained?"
+      ]
+    },
+    {
+      "name": "tokens+rerank [1 long doc]",
+      "questions": 18,
+      "hit_at_1": 1.0,
+      "recall_at_k": 1.0,
+      "mrr_at_k": 1.0,
+      "avg_chunks_per_doc": 11.0,
+      "avg_query_ms": 31.7,
+      "misses": []
+    },
+    {
+      "name": "tokens+hybrid [1 long doc]",
+      "questions": 18,
+      "hit_at_1": 0.944,
+      "recall_at_k": 1.0,
+      "mrr_at_k": 0.972,
+      "avg_chunks_per_doc": 11.0,
+      "avg_query_ms": 7.2,
+      "misses": []
+    },
+    {
+      "name": "tokens+hybrid+rerank [1 long doc]",
+      "questions": 18,
+      "hit_at_1": 1.0,
+      "recall_at_k": 1.0,
+      "mrr_at_k": 1.0,
+      "avg_chunks_per_doc": 11.0,
+      "avg_query_ms": 32.0,
+      "misses": []
+    }
+  ]
+}

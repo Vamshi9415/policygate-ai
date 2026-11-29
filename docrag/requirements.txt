@@ -1,0 +1,50 @@
+# DocRAG MCP service
+#
+# Heavy ML stack (torch, sentence-transformers, faiss). Kept separate from
+# backend/requirements.txt so the two services can live in separate virtual
+# environments; they share no Python imports and talk only over MCP/HTTP.
+# Both sets also install cleanly into one environment (that is how the
+# integration was tested).
+
+# ── MCP server ─────────────────────────────────────────────────────
+# FastMCP server API from the 1.x SDK (mcp.server.fastmcp, TransportSecuritySettings).
+mcp[cli]>=1.26.0,<2.0.0
+uvicorn
+python-dotenv
+
+# ── LangChain ecosystem (embeddings + text splitters only) ────────
+langchain-core
+langchain-text-splitters
+langchain-huggingface
+langchain-community
+
+# ── Embeddings & reranking ────────────────────────────────────────
+sentence-transformers
+torch
+
+# ── Vector store ─────────────────────────────────────────────────
+faiss-cpu         # use faiss-gpu if CUDA is available
+
+# ── Document processors ──────────────────────────────────────────
+PyMuPDF           # fitz — PDF extraction
+python-docx       # DOCX extraction
+python-pptx       # PPTX extraction
+openpyxl          # XLSX support for pandas
+pandas
+numpy
+tabulate          # DataFrame formatting
+
+# ── Image / OCR (also needs the Tesseract binary on PATH or TESSERACT_CMD) ──
+Pillow
+pytesseract
+
+# ── Web / HTML ───────────────────────────────────────────────────
+beautifulsoup4
+httpx             # hardened async downloader (only used when URL fetch is enabled)
+
+# ── Language detection ───────────────────────────────────────────
+langdetect
+
+# Removed after verifying they are not imported anywhere in mcp_server:
+#   fastapi   (the server is FastMCP/Starlette + a small ASGI router)
+#   requests  (replaced by httpx)

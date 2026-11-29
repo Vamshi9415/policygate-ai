@@ -1,0 +1,10 @@
+# Everything, for a single-environment install:
+#   python -m pip install -r requirements.txt
+# For separate environments install backend/requirements.txt and
+# docrag/requirements.txt individually (see README).
+-r backend/requirements.txt
+-r docrag/requirements.txt
+
+# Tests
+pytest>=8.0
+pytest-asyncio>=0.23

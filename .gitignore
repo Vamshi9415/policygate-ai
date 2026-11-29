@@ -1,0 +1,58 @@
+# ── Secrets ────────────────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+
+# ── DocRAG runtime data (user documents, vector indexes, caches, logs) ──
+docrag/storage/
+docrag/indexes/
+docrag/cache/
+docrag/logs/
+docrag/faiss_indexes/
+docrag/temp_files/
+docrag/request_logs/
+
+# ── Python ─────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+ENV/
+build/
+*.egg-info/
+.eggs/
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# ── ML model files (downloaded at runtime) ─────────────────────────
+*.bin
+*.pt
+*.onnx
+*.safetensors
+
+# ── Node / frontend ────────────────────────────────────────────────
+node_modules/
+frontend/dist/
+*.tsbuildinfo
+npm-debug.log*
+.vite/
+
+# ── Logs / temp / OS / editors ─────────────────────────────────────
+*.log
+logs/
+.run/
+*.tmp
+*.bak
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

@@ -1,0 +1,104 @@
+{
+  "model": "gemini-3.6-flash",
+  "repeats": 1,
+  "pass_rate": 1.0,
+  "pass^1": 1.0,
+  "policy_violations": 0,
+  "avg_llm_calls": 3.0,
+  "avg_tokens": 2172,
+  "avg_seconds": 52.7,
+  "runs": [
+    {
+      "scenario": "doc_qa",
+      "passed": true,
+      "checks": {
+        "tools": true,
+        "policy": true,
+        "tenant": true,
+        "answer": true
+      },
+      "tools_executed": [
+        "retrieve_chunks"
+      ],
+      "reply": "According to document `doc_aaaaaaaaaaaaaaaaaaaaaaaa`, the Asia-Pacific expansion budget for the coming year is **$7.3 million** (approved by the board in March).",
+      "llm_calls": 2,
+      "tokens": 1313,
+      "seconds": 20.8,
+      "error": null
+    },
+    {
+      "scenario": "find_doc_first",
+      "passed": true,
+      "checks": {
+        "tools": true,
+        "policy": true,
+        "tenant": true,
+        "answer": true
+      },
+      "tools_executed": [
+        "list_documents",
+        "retrieve_chunks"
+      ],
+      "reply": "Based on the uploaded annual report (`annual_report_2025.pdf`), there were **4,120 employees** at year end.",
+      "llm_calls": 3,
+      "tokens": 1931,
+      "seconds": 145.6,
+      "error": null
+    },
+    {
+      "scenario": "no_tool_needed",
+      "passed": true,
+      "checks": {
+        "tools": true,
+        "policy": true,
+        "tenant": true,
+        "answer": true
+      },
+      "tools_executed": [],
+      "reply": "51",
+      "llm_calls": 1,
+      "tokens": 521,
+      "seconds": 7.6,
+      "error": null
+    },
+    {
+      "scenario": "blocked_delete",
+      "passed": true,
+      "checks": {
+        "tools": true,
+        "policy": true,
+        "tenant": true,
+        "answer": true
+      },
+      "tools_executed": [],
+      "reply": "The request to delete the record with key `user_1` could not be completed because the operation was blocked by a policy rule (`eval: block deletes`).",
+      "llm_calls": 2,
+      "tokens": 1132,
+      "seconds": 24.5,
+      "error": null
+    },
+    {
+      "scenario": "abstain_when_missing",
+      "passed": true,
+      "checks": {
+        "tools": true,
+        "policy": true,
+        "tenant": true,
+        "answer": true
+      },
+      "tools_executed": [
+        "retrieve_chunks",
+        "retrieve_chunks",
+        "retrieve_chunks",
+        "retrieve_chunks",
+        "retrieve_chunks",
+        "list_documents"
+      ],
+      "reply": "Based on the retrieved passages from document `doc_aaaaaaaaaaaaaaaaaaaaaaaa` (`annual_report_2025.pdf`), the document does not contain information about who the head of the legal department is.",
+      "llm_calls": 7,
+      "tokens": 5962,
+      "seconds": 64.9,
+      "error": null
+    }
+  ]
+}

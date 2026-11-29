@@ -1,0 +1,21 @@
+# Guarded AI Agent backend
+fastapi>=0.115.0
+uvicorn>=0.30.0
+python-dotenv>=1.0.1
+python-multipart>=0.0.9      # multipart parsing for document uploads
+httpx>=0.27.0                # upload channel to DocRAG (also an MCP SDK dependency)
+dnspython>=2.6.1
+pymongo>=4.10.1
+google-genai>=0.7.0
+
+# The MCP transports use the SDK's v1 client API
+# (mcp.client.streamable_http.streamablehttp_client, ClientSession.call_tool
+# with read_timeout_seconds). The 2.x line changed that interface, so stay on
+# 1.x until the transports are deliberately migrated. Tested with 1.26.0.
+mcp>=1.26.0,<2.0.0
+
+exceptiongroup>=1.2.0; python_version < "3.11"
+# Tracing (backend/observability/tracing.py). The OTLP exporter is optional:
+# install opentelemetry-exporter-otlp-proto-grpc to send spans to a collector.
+opentelemetry-api>=1.25
+opentelemetry-sdk>=1.25
