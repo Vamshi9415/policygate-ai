@@ -209,6 +209,16 @@ every document format, agent behaviour, approvals, Apollo end-to-end). It makes
 many real Gemini calls; on free-tier keys it can exhaust the daily quota.
 See `VALIDATION_REPORT.md` for the latest results.
 
+## Tracing and evals
+
+- **Tracing**: OpenTelemetry spans for each turn, LLM call, policy decision and
+  tool call, with token usage (`backend/observability/tracing.py`). Off by
+  default; set `OTEL_TRACING_ENABLED=true` to turn it on.
+- **Retrieval evals**: `python evals/retrieval_eval.py` reports hit@1, recall@k
+  and MRR on a small golden set.
+- **Agent evals**: `python evals/agent_eval.py` checks tool choice, policy
+  compliance, tenant binding and answers against the real model (uses API calls).
+
 ## Known limitations
 
 - Approval waits and the agent cache are per-process. Approvals are now safe
@@ -222,11 +232,6 @@ See `VALIDATION_REPORT.md` for the latest results.
 
 ## Extension points (not implemented)
 
-- **Evaluation** (RAGAS, DeepEval, LLM-as-judge): `scripts/smoke_e2e.py` and
-  `tests/test_end_to_end.py` already drive upload → question → answer; an eval
-  harness can reuse that path and read retrieved chunks from the audit log.
-- **Observability**: `PolicyEngine._log_safely` (every decision) and
-  `ToolRegistry.execute` (every MCP call) are the two natural span/metric hooks.
 - **More MCP providers**: register a transport in
   `backend/api/dependencies.py:get_mcp_manager`; add its name to
   `DEFAULT_NAMESPACED_SERVERS` in `backend/mcp/registry.py` to namespace it.
